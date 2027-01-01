@@ -6,34 +6,53 @@
   </head>
   <body>
     <script type="module">
-      import OBR from "https://esm.sh/@owlbear-rodeo/sdk";
+      import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 
       const EXTENSION_ID = "com.custom.image-filter";
+      const MENU_ID = `${EXTENSION_ID}/context-menu`;
+      const POPOVER_ID = `${EXTENSION_ID}/popover`;
 
-      OBR.onReady(() => {
-        OBR.contextMenu.create({
-          id: `${EXTENSION_ID}/context-menu`,
-          icons: [
-            {
-              icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E",
-              label: "Add",
-              filter: {
-                every: [{ key: "type", value: "IMAGE" }],
-                min: 1,
-                max: 1,
+      const PLUS_ICON =
+        "data:image/svg+xml," +
+        encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>`
+        );
+
+      OBR.onReady(async () => {
+        try {
+          await OBR.contextMenu.create({
+            id: MENU_ID,
+            icons: [
+              {
+                icon: PLUS_ICON,
+                label: "Add",
+                filter: {
+                  every: [
+                    { key: "type", value: "IMAGE" },
+                    { key: "layer", value: "MAP", coordinator: "AND" },
+                  ],
+                  roles: ["GM", "PLAYER"],
+                  min: 1,
+                  max: 1,
+                },
               },
-            },
-          ],
-          onClick(context) {
-            const item = context.items[0];
+            ],
+            onClick(context) {
+              const item = context.items[0];
+              if (!item) return;
+              const targetUrl = new URL("./index.html", window.location.href);
+              targetUrl.searchParams.set("itemId", item.id);
               OBR.popover.open({
-                id: `${EXTENSION_ID}/popover`,
-                url: `./index.html?itemId=${encodeURIComponent(item.id)}`,
+                id: POPOVER_ID,
+                url: targetUrl.pathname + targetUrl.search,
                 height: 640,
-                width: 320,
-            });
-          },
-        });
+                width: 340,
+              });
+            },
+          });
+        } catch (err) {
+          console.error("[ImageFilter] contextMenu error:", err);
+        }
       });
     </script>
   </body>
