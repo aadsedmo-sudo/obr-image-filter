@@ -26,11 +26,11 @@
           ],
           onClick(context) {
             const item = context.items[0];
-            OBR.popover.open({
-              id: `${EXTENSION_ID}/popover`,
-              url: `/index.html?itemId=${encodeURIComponent(item.id)}`,
-              height: 640,
-              width: 320,
+              OBR.popover.open({
+                id: `${EXTENSION_ID}/popover`,
+                url: `./index.html?itemId=${encodeURIComponent(item.id)}`,
+                height: 640,
+                width: 320,
             });
           },
         });
