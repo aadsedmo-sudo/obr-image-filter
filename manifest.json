@@ -1,0 +1,7 @@
+{
+  "name": "Image Filter Studio",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "ปรับฟิลเตอร์รูปภาพใน Scene",
+  "background_url": "/background.html"
+}

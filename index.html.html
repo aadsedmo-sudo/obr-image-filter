@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Image Filter</title>
+    <style>
+      * { box-sizing: border-box; font-family: system-ui, -apple-system, "Noto Sans Thai", sans-serif; }
+      body { margin: 0; background: #fff; color: #1f2937; padding: 16px; }
+      .panel { display: flex; flex-direction: column; gap: 20px; }
+      .section { display: flex; flex-direction: column; gap: 12px; }
+      .section-header { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; color: #111827; }
+      .header-left { display: flex; align-items: center; gap: 8px; }
+      .row { display: flex; flex-direction: column; gap: 6px; }
+      .label { font-size: 13px; color: #374151; }
+      .control { display: flex; align-items: center; gap: 10px; }
+      input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; height: 6px; border-radius: 999px; background: #d1d5db; outline: none; }
+      input[type="range"].temp { background: linear-gradient(90deg, #93b5e1 0%, #e5e7eb 50%, #deb887 100%); }
+      input[type="range"].tint { background: linear-gradient(90deg, #b8d8a0 0%, #e5e7eb 50%, #c9a7eb 100%); }
+      input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid #d1d5db; box-shadow: 0 1px 3px rgba(0,0,0,.15); cursor: pointer; }
+      .num { width: 46px; height: 34px; text-align: center; border: 1px solid #d1d5db; border-radius: 10px; font-size: 13px; }
+      .toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; cursor: pointer; }
+      .toggle input { display: none; }
+      .switch { position: relative; width: 38px; height: 22px; background: #cbd5e1; border-radius: 999px; transition: .2s; }
+      .switch::before { content: ""; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s; }
+      .toggle input:checked + .switch { background: #3b82f6; }
+      .toggle input:checked + .switch::before { transform: translateX(16px); }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="panel"></div>
+    <script type="module">
+      import OBR from "https://esm.sh/@owlbear-rodeo/sdk";
+
+      const META_KEY = "com.custom.image-filter/data";
+      const DEFAULTS = {
+        temperature: 0, tint: 0, brightness: 0, contrast: 0,
+        highlights: 0, shadows: 0, whites: 0, blacks: 0,
+        invert: false, vibrance: 0, saturation: 0
+      };
+
+      const SECTIONS = [
+        {
+          title: "ค่าแสงขาว", icon: "💡",
+          items: [
+            ["temperature", "อุณหภูมิ", "temp"],
+            ["tint", "เฉดสี", "tint"],
+          ]
+        },
+        {
+          title: "สว่าง", icon: "☀️",
+          items: [
+            ["brightness", "ความสว่าง", ""],
+            ["contrast", "คอนทราสต์", ""],
+            ["highlights", "ไฮไลท์", ""],
+            ["shadows", "เงา", ""],
+            ["whites", "สีขาว", ""],
+            ["blacks", "สีดำ", ""],
+          ]
+        },
+        {
+          title: "สี", icon: "💧", invert: true,
+          items: [
+            ["vibrance", "สีสันสดใส", ""],
+            ["saturation", "ความอิ่มตัวของสี", ""],
+          ]
+        }
+      ];
+
+      const itemId = new URLSearchParams(location.search).get("itemId");
+      let state = { ...DEFAULTS };
+
+      function render() {
+        const app = document.getElementById("app");
+        app.innerHTML = SECTIONS.map(sec => `
+          <div class="section">
+            <div class="section-header">
+              <div class="header-left"><span>${sec.icon}</span><span>${sec.title}</span></div>
+              ${sec.invert ? `
+                <label class="toggle">
+                  <span>กลับสี</span>
+                  <input type="checkbox" id="invertToggle" ${state.invert ? "checked" : ""} />
+                  <span class="switch"></span>
+                </label>` : ""}
+            </div>
+            ${sec.items.map(([key, label, cls]) => `
+              <div class="row">
+                <div class="label">${label}</div>
+                <div class="control">
+                  <input type="range" min="-100" max="100" value="${state[key]}" data-key="${key}" class="${cls}" />
+                  <input type="number" min="-100" max="100" value="${state[key]}" data-key="${key}" class="num" />
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `).join("");
+
+        app.querySelectorAll("input[type='range'], input[type='number']").forEach(el => {
+          el.addEventListener("input", async (e) => {
+            const key = e.target.dataset.key;
+            const val = Number(e.target.value);
+            state[key] = val;
+            app.querySelectorAll(`[data-key="${key}"]`).forEach(i => i.value = val);
+            await save();
+          });
+        });
+
+        const inv = document.getElementById("invertToggle");
+        if (inv) {
+          inv.addEventListener("change", async (e) => {
+            state.invert = e.target.checked;
+            await save();
+          });
+        }
+      }
+
+      async function save() {
+        if (!itemId) return;
+        await OBR.scene.items.updateItems([itemId], (items) => {
+          for (const it of items) it.metadata[META_KEY] = { ...state };
+        });
+      }
+
+      render();
+
+      if (itemId) {
+        OBR.onReady(async () => {
+          const items = await OBR.scene.items.getItems([itemId]);
+          if (items[0]?.metadata?.[META_KEY]) {
+            state = { ...DEFAULTS, ...items[0].metadata[META_KEY] };
+            render();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

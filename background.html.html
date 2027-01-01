@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Background</title>
+  </head>
+  <body>
+    <script type="module">
+      import OBR from "https://esm.sh/@owlbear-rodeo/sdk";
+
+      const EXTENSION_ID = "com.custom.image-filter";
+
+      OBR.onReady(() => {
+        OBR.contextMenu.create({
+          id: `${EXTENSION_ID}/context-menu`,
+          icons: [
+            {
+              icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E",
+              label: "Add",
+              filter: {
+                every: [{ key: "type", value: "IMAGE" }],
+                min: 1,
+                max: 1,
+              },
+            },
+          ],
+          onClick(context) {
+            const item = context.items[0];
+            OBR.popover.open({
+              id: `${EXTENSION_ID}/popover`,
+              url: `/index.html?itemId=${encodeURIComponent(item.id)}`,
+              height: 640,
+              width: 320,
+            });
+          },
+        });
+      });
+    </script>
+  </body>
+</html>
